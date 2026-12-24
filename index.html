@@ -303,6 +303,9 @@
   </style>
 </head>
 <body>
+  <!-- Tu archivo MP3 subido al mismo repositorio de GitHub -->
+  <audio id="bg-music" src="cancion.mp3" loop preload="auto"></audio>
+
   <canvas id="scene"></canvas>
 
   <div class="top-bar">
@@ -313,7 +316,7 @@
       </svg>
     </button>
 
-    <button id="audio-toggle" class="icon-btn" title="Activar/Silenciar sonido mágico">
+    <button id="audio-toggle" class="icon-btn" title="Activar/Silenciar música">
       <svg id="icon-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
         <line x1="23" y1="9" x2="17" y2="15"></line>
@@ -367,7 +370,7 @@
   <script>
     // CAMBIA ESTE NÚMERO POR TU WHATSAPP (código de país + número, sin + ni espacios)
     // Ejemplo México: '5215512345678'
-    const WHATSAPP_NUMBER = '7295984925';
+    const WHATSAPP_NUMBER = '5210000000000';
 
     const STORAGE_KEY_NUMBER = 'navidad_wa_number';
     const STORAGE_KEY_AUTO = 'navidad_auto_advance';
@@ -386,42 +389,28 @@
       generateTargets();
     });
 
-    // Audio mágico opcional con Web Audio API
+    // Música de fondo (MP3)
     let audioEnabled = false;
-    let audioCtx = null;
-
-    function playChime(freq = 523.25, duration = 0.8) {
-      if (!audioEnabled) return;
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    }
-
-    function playChord(notes) {
-      notes.forEach((n, i) => setTimeout(() => playChime(n, 1.1), i * 110));
-    }
-
     const audioToggle = document.getElementById('audio-toggle');
     const iconMuted = document.getElementById('icon-muted');
     const iconSound = document.getElementById('icon-sound');
-    audioToggle.addEventListener('click', () => {
-      audioEnabled = !audioEnabled;
+    const bgMusic = document.getElementById('bg-music');
+    bgMusic.volume = 0.5; // Volumen al 50%
+
+    function toggleMusic(forcePlay = false) {
+      if (forcePlay && audioEnabled) return;
+      audioEnabled = forcePlay ? true : !audioEnabled;
       iconMuted.style.display = audioEnabled ? 'none' : 'block';
       iconSound.style.display = audioEnabled ? 'block' : 'none';
-      if (audioEnabled) playChord([523.25, 659.25, 783.99]);
-    });
+
+      if (audioEnabled) {
+        bgMusic.play().catch(() => {});
+      } else {
+        bgMusic.pause();
+      }
+    }
+
+    audioToggle.addEventListener('click', () => toggleMusic());
 
     // Estados: 0 = Galaxia, 1 = Árbol, 2 = Final
     let phase = 0;
@@ -523,16 +512,15 @@
         hintBar.style.opacity = '1';
         hintText.textContent = 'Nuestro árbol de Navidad está listo 🎄';
         nextBtn.textContent = 'Ver mensaje final 💖';
-        playChord([523.25, 659.25, 783.99, 1046.5]);
         if (autoAdvance) autoTimer = setTimeout(() => setPhase(2), 5000);
       } else {
         hintBar.style.opacity = '0';
         finalContainer.classList.add('visible');
-        playChord([587.33, 739.99, 880.0, 1174.66]);
       }
     }
 
     nextBtn.addEventListener('click', () => {
+      toggleMusic(true);
       if (phase === 0) setPhase(1);
       else if (phase === 1) setPhase(2);
     });
